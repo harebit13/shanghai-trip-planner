@@ -116,7 +116,11 @@ const places=[
  {name:'상하이 디즈니 리조트',address:'上海市浦东新区川沙镇黄赵路310号',description:'테마파크에서 하루를 보내고 싶을 때 선택할 수 있는 상하이 외곽의 여행지예요.',category:'테마파크'}
 ];
 const defaultChecks=['여권 유효기간 확인','항공권 · 숙소 정보 저장','중국 입국 관련 최신 안내 확인','결제 앱 · 카드 사용 가능 여부 점검','로밍 · eSIM 준비','지도 오프라인 저장','공항 이동 방법 확인','보조배터리 · 어댑터 챙기기'];
-const key='shanghai-log-v1';let state=load();if(!Array.isArray(state.places))state.places=places;let pendingPlace=null;\nconst supabaseClient=createClient('https://kvjbbjdmvkcanjtdursw.supabase.co','sb_publishable_QEB51de0XT_8rXrDdHyxSg_-Ry-RLwe');\nlet syncReady=false,applyingRemote=false,cloudSaveTimer=null;\nconst syncStatus=document.querySelector('#sync-status');\nfunction setSyncStatus(message,stateName='ok'){syncStatus.textContent=message;syncStatus.dataset.state=stateName;}
+const key='shanghai-log-v1';let state=load();if(!Array.isArray(state.places))state.places=places;let pendingPlace=null;
+const supabaseClient=createClient('https://kvjbbjdmvkcanjtdursw.supabase.co','sb_publishable_QEB51de0XT_8rXrDdHyxSg_-Ry-RLwe');
+let syncReady=false,applyingRemote=false,cloudSaveTimer=null;
+const syncStatus=document.querySelector('#sync-status');
+function setSyncStatus(message,stateName='ok'){syncStatus.textContent=message;syncStatus.dataset.state=stateName;}
 function load(){try{const saved=JSON.parse(localStorage.getItem(key)||'{}');delete saved.budget;return {...{days:defaultDays,checks:defaultChecks.map((x,i)=>({label:x,done:false,id:'c'+i})),notes:''},...saved}}catch{return {days:defaultDays,checks:defaultChecks.map((x,i)=>({label:x,done:false,id:'c'+i})),notes:''}}}
 function save(){localStorage.setItem(key,JSON.stringify(state));if(applyingRemote)return;if(!syncReady){setSyncStatus('공유 연결 준비 중…','busy');return}setSyncStatus('변경 내용 저장 중…','busy');clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(async()=>{const snapshot=JSON.parse(JSON.stringify(state));const {error}=await supabaseClient.from('shanghai_trip_state').upsert({id:'main',state:snapshot,updated_at:new Date().toISOString()},{onConflict:'id'});if(error){console.error('Supabase save failed:',error);setSyncStatus('공유 저장에 실패했어요','error');return}if(JSON.stringify(snapshot)===JSON.stringify(state))setSyncStatus('실시간 공유 중');},300)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
